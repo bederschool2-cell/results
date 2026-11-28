@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="so">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b6b45">
-<title>Xaadiris - Beder School</title>
+<title>Attendance - Beder School</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#eef3f0;color:#17302a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
@@ -24,6 +24,7 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .opt{background:#fff;border:2px solid #cfdcd5;color:#17302a;padding:16px 8px;font-size:17px}
 .opt.on{background:#0b6b45;border-color:#0b6b45;color:#fff}
+.opt.sm{padding:12px 6px;font-size:15px}
 .err{color:#b3261e;font-weight:600;margin-top:10px}
 .muted{color:#5d6f67;font-size:14px}
 .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;min-height:60px;box-shadow:0 1px 3px rgba(0,0,0,.07);user-select:none}
@@ -32,6 +33,12 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
 .row .st{min-width:84px;text-align:center;font-weight:800;font-size:15px;padding:12px 8px;border-radius:10px;color:#fff}
 .P .st{background:#1a8f5c}.A .st{background:#c62828}.L .st{background:#e08a00}.E .st{background:#1c6ea4}
 .A{background:#fdecec}.L{background:#fff4e1}.E{background:#e8f2fb}
+.call{flex:none;width:46px;height:46px;border-radius:50%;background:#dff1e7;color:#0b6b45;padding:0;display:flex;align-items:center;justify-content:center;border:2px solid #0b6b45}
+.call.done{background:#0b6b45;color:#fff}
+.call svg{width:22px;height:22px;fill:currentColor}
+.phone{font-size:30px;font-weight:800;letter-spacing:1px;margin:10px 0 2px;word-break:break-all}
+a.dial{display:block;text-align:center;text-decoration:none;background:#1a8f5c;color:#fff;font-size:20px;font-weight:800;padding:18px;border-radius:14px;margin-top:12px}
+a.dial.off{background:#9aa9a1;pointer-events:none}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d5e0da;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
 .bar .in{max-width:640px;margin:0 auto}
 .cnt{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px;font-size:15px}
@@ -39,55 +46,47 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
 .two{display:grid;grid-template-columns:1fr 2fr;gap:10px}
 .legend{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:6px 0 12px}
 .legend i{font-style:normal;color:#fff;padding:3px 9px;border-radius:8px;font-weight:700}
-.call{flex:none;width:46px;height:46px;border-radius:50%;background:#dff1e7;color:#0b6b45;padding:0;display:flex;align-items:center;justify-content:center;border:2px solid #0b6b45}
-.call.done{background:#0b6b45;color:#fff}
-.call svg{width:22px;height:22px;fill:currentColor}
-.phone{font-size:30px;font-weight:800;letter-spacing:1px;margin:10px 0 2px;word-break:break-all}
-a.dial{display:block;text-align:center;text-decoration:none;background:#1a8f5c;color:#fff;font-size:20px;font-weight:800;padding:18px;border-radius:14px;margin-top:12px}
-a.dial.off{background:#9aa9a1;pointer-events:none}
-.grid.three{grid-template-columns:repeat(2,1fr)}
-.opt.sm{padding:12px 6px;font-size:15px}
 .hide{display:none}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#17302a;color:#fff;padding:12px 18px;border-radius:12px;z-index:9;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
-<header><b>Beder Primary &amp; Intermediate School</b><small>Xaadiriska Ardayda - Telefoon</small></header>
+<header><b>Beder Primary &amp; Intermediate School</b><small>Student attendance - Mobile</small></header>
 <div class="wrap">
 
 <div id="vCode" class="card hide">
-  <h2>Geli koodhka macallinka</h2>
-  <p class="muted">Koodhka waxaa ku siiyay xafiiska dugsiga. Mar keliya ayaad gelinaysaa.</p>
-  <input id="code" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="tusaale: K7MQ4-XPD9T">
+  <h2>Enter the teacher code</h2>
+  <p class="muted">The school office gave you this code. For security the page asks for it again after 30 minutes without use, or when you close the browser.</p>
+  <input id="code" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MQ4-XPD9T">
   <div id="codeErr" class="err"></div>
-  <br><button id="codeGo" class="main">Fur</button>
+  <br><button id="codeGo" class="main">Open</button>
 </div>
 
 <div id="vSetup" class="card hide">
-  <h2>Xaadiris cusub</h2>
-  <label for="teacher">Magacaaga</label>
-  <input id="teacher" type="text" autocomplete="name" placeholder="Magaca macallinka">
-  <label>Fasalka</label>
+  <h2>New attendance</h2>
+  <label for="teacher">Your name</label>
+  <input id="teacher" type="text" autocomplete="name" placeholder="Teacher's name">
+  <label>Class</label>
   <div id="classes" class="grid"></div>
-  <label>Qaybta maalinta</label>
+  <label>Part of the day</label>
   <div class="grid">
-    <button class="opt on" data-s="Before Break">Kahor nasashada</button>
-    <button class="opt" data-s="After Break">Kadib nasashada</button>
+    <button class="opt on" data-s="Before Break">Before break</button>
+    <button class="opt" data-s="After Break">After break</button>
   </div>
-  <label for="date">Taariikhda</label>
+  <label for="date">Date</label>
   <input id="date" type="date">
   <div id="setupErr" class="err"></div>
-  <br><button id="setupGo" class="main">Bilow xaadiris</button>
+  <br><button id="setupGo" class="main">Start attendance</button>
   <p class="muted" id="rosterInfo"></p>
-  <p><button id="logout" class="ghost" style="width:100%">Beddel koodh</button></p>
+  <p><button id="logout" class="ghost" style="width:100%">Lock (enter code again)</button></p>
 </div>
 
 <div id="vList" class="hide">
   <div class="card">
     <b id="listTitle"></b>
     <div class="muted" id="listSub"></div>
-    <div class="legend"><i style="background:#1a8f5c">Jooga</i><i style="background:#c62828">Maqan</i><i style="background:#e08a00">Daahay</i><i style="background:#1c6ea4">Ogolaansho</i></div>
-    <div class="muted">Wax dhan waa <b>jooga</b>. Taabo arday si aad u beddesho: Jooga → Maqan → Daahay → Ogolaansho → Jooga.</div>
+    <div class="legend"><i style="background:#1a8f5c">Present</i><i style="background:#c62828">Absent</i><i style="background:#e08a00">Late</i><i style="background:#1c6ea4">Excused</i></div>
+    <div class="muted">Everyone is <b>Present</b> by default. Tap a student to change: Present &rarr; Absent &rarr; Late &rarr; Excused &rarr; Present. For an absent or late student, tap the green phone icon to call the parent and record the call.</div>
   </div>
   <div id="students"></div>
 </div>
@@ -96,37 +95,38 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
   <div class="card">
     <b id="cName"></b>
     <div class="muted" id="cSub"></div>
-    <div class="muted" style="margin-top:10px">Waalidka: <b id="cParent"></b></div>
+    <div class="muted" style="margin-top:10px">Parent: <b id="cParent"></b></div>
     <div class="phone" id="cPhone"></div>
-    <a id="cDial" class="dial" href="#">Wac waalidka</a>
+    <a id="cDial" class="dial" href="#">Call parent</a>
   </div>
   <div class="card">
-    <h2>Diiwaangeli wicitaanka</h2>
-    <label>Natiijada</label>
+    <h2>Record the call</h2>
+    <label>Result</label>
     <div class="grid" id="cRes"></div>
-    <div id="cWhyBox"><label>Sababta ardaygu u maqnaa / daahay</label><div class="grid" id="cWhy"></div></div>
-    <label for="cNote">Qoraal kooban (ikhtiyaari)</label>
-    <input id="cNote" type="text" maxlength="200" placeholder="Maxaa waalidka lala kulmay?">
+    <div id="cWhyBox"><label>Reason for the absence / lateness</label><div class="grid" id="cWhy"></div></div>
+    <label for="cNote">Short note (optional)</label>
+    <input id="cNote" type="text" maxlength="200" placeholder="What was discussed with the parent?">
     <div id="cErr" class="err"></div>
-    <br><button id="cSave" class="main">Kaydi</button>
-    <p><button id="cBack" class="ghost" style="width:100%">Dib u noqo</button></p>
+    <br><button id="cSave" class="main">Save</button>
+    <p><button id="cBack" class="ghost" style="width:100%">Go back</button></p>
   </div>
 </div>
 </div>
 
 <div id="bar" class="bar hide"><div class="in">
   <div class="cnt"><span id="cP"></span><span id="cA"></span><span id="cL"></span><span id="cE"></span></div>
-  <div class="two"><button id="back" class="ghost">Dib</button><button id="send" class="main">Dir WhatsApp</button></div>
-  <button id="copy" class="ghost" style="width:100%;margin-top:8px;padding:11px">Koobi fariinta</button>
+  <div class="two"><button id="back" class="ghost">Back</button><button id="send" class="main">Send by WhatsApp</button></div>
+  <button id="copy" class="ghost" style="width:100%;margin-top:8px;padding:11px">Copy message</button>
 </div></div>
 <div id="toast" class="toast hide"></div>
 
 <script>
 (function(){
+var IDLE_MS=30*60*1000;   // the teacher code is asked again after 30 minutes without use
 var enc=new TextEncoder(),dec=new TextDecoder();
-var ST=['P','A','L','E'],SO={P:'Jooga',A:'Maqan',L:'Daahay',E:'Ogolaansho'};
-var RES=[['Y','Waan la hadlay waalidka'],['NA','Ma jawaabin'],['OFF','Taleefanku wuu xiran yahay'],['WRONG','Lambarku waa khaldan yahay']];
-var WHY=[['S','Jirro'],['T','Safar'],['F','Arrin qoys'],['U','Sabab lama sheegin'],['O','Kale']];
+var ST=['P','A','L','E'],SO={P:'Present',A:'Absent',L:'Late',E:'Excused'};
+var RES=[['Y','Spoke with the parent'],['NA','No answer'],['OFF','Phone switched off'],['WRONG','Wrong number']];
+var WHY=[['S','Sick'],['T','Travel'],['F','Family matter'],['U','No reason given'],['O','Other']];
 var PHONE='<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
 var CHECK='<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
 var S={roster:null,cls:'',session:'Before Break',date:'',marks:{},calls:{},cur:null,res:'',why:''};
@@ -134,8 +134,13 @@ function $(i){return document.getElementById(i)}
 function show(id,on){$(id).classList[on?'remove':'add']('hide')}
 function view(v){show('vCode',v==='code');show('vSetup',v==='setup');show('vList',v==='list');show('vCall',v==='call');show('bar',v==='list');window.scrollTo(0,0)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function normCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function toast(t){var e=$('toast');e.textContent=t;show('toast',true);setTimeout(function(){show('toast',false)},2600)}
+/* the teacher code is kept only for this browser session and only while the page is in use */
+function touch(){if(S.roster)ss('ba_t',String(Date.now()))}
+function idleExpired(){var t=parseInt(ss('ba_t')||'0',10);return !t||Date.now()-t>IDLE_MS}
+function lock(msg){S.roster=null;ss('ba_code',null);ss('ba_t',null);ls('ba_code','');$('code').value='';$('codeErr').textContent=msg||'';view('code')}
 function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function hmacKey(raw,usage){return crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,usage)}
 async function openRoster(code){
@@ -155,10 +160,10 @@ async function openRoster(code){
 function today(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 async function enter(code,silent){
   $('codeErr').textContent='';
-  try{S.roster=await openRoster(code);ls('ba_code',code)}
+  try{S.roster=await openRoster(code);ss('ba_code',code);touch()}
   catch(e){
-    if(silent){view('code');return}
-    $('codeErr').textContent=e.message==='code'?'Koodhku waa khalad. Isku day mar kale.':'Liiska lama helin. Hubi internet-ka oo isku day mar kale.';view('code');return}
+    if(silent){lock('');return}
+    $('codeErr').textContent=e.message==='code'?'Wrong code. Please try again.':'Could not load the list. Check your internet and try again.';view('code');return}
   buildSetup();view('setup');
 }
 function buildSetup(){
@@ -168,7 +173,7 @@ function buildSetup(){
     b.onclick=function(){S.cls=c;[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)});
   $('teacher').value=ls('ba_teacher')||'';
   $('date').value=S.date||today();
-  $('rosterInfo').textContent='Liiska ardayda: '+(S.roster.generated||'');
+  $('rosterInfo').textContent='Student list updated: '+(S.roster.generated||'');
 }
 function key(){return 'ba_m_'+S.date+'_'+S.cls+'_'+S.session}
 function load(){S.marks={};S.calls={};try{S.marks=JSON.parse(ls(key())||'{}')||{}}catch(e){S.marks={}}try{S.calls=JSON.parse(ls(key()+'_c')||'{}')||{}}catch(e){S.calls={}}}
@@ -179,14 +184,14 @@ function render(){
     var m=S.marks[s[0]]||'P',d=document.createElement('div');d.className='row '+m;
     d.innerHTML='<span class="n">'+(i+1)+'</span><span class="nm"></span><span class="st">'+SO[m]+'</span>';
     d.children[1].textContent=s[1];
-    if(m==='A'||m==='L'){var cb=document.createElement('button'),done=!!S.calls[s[0]];cb.className='call'+(done?' done':'');cb.innerHTML=done?CHECK:PHONE;cb.setAttribute('aria-label','Wac waalidka');
+    if(m==='A'||m==='L'){var cb=document.createElement('button'),done=!!S.calls[s[0]];cb.className='call'+(done?' done':'');cb.innerHTML=done?CHECK:PHONE;cb.setAttribute('aria-label','Call the parent');
       cb.onclick=function(ev){ev.stopPropagation();openCall(s)};d.appendChild(cb)}
     d.onclick=function(){var cur=S.marks[s[0]]||'P',nx=ST[(ST.indexOf(cur)+1)%4];if(nx==='P')delete S.marks[s[0]];else S.marks[s[0]]=nx;save();render()};
     box.appendChild(d)});
   var c={P:0,A:0,L:0,E:0};list.forEach(function(s){c[S.marks[s[0]]||'P']++});
-  $('cP').textContent='Jooga '+c.P;$('cA').textContent='Maqan '+c.A;$('cL').textContent='Daahay '+c.L;$('cE').textContent='Ogol. '+c.E;
-  $('listTitle').textContent=S.cls+' - '+(S.session==='Before Break'?'Kahor nasashada':'Kadib nasashada');
-  $('listSub').textContent=S.date+' - '+list.length+' arday';
+  $('cP').textContent='Present '+c.P;$('cA').textContent='Absent '+c.A;$('cL').textContent='Late '+c.L;$('cE').textContent='Excused '+c.E;
+  $('listTitle').textContent=S.cls+' - '+(S.session==='Before Break'?'Before break':'After break');
+  $('listSub').textContent=S.date+' - '+list.length+' students';
 }
 function clean(t){return String(t||'').replace(/[|\r\n]+/g,' ').trim()}
 function message(){
@@ -203,36 +208,41 @@ function openCall(s){
   S.cur=s;var c=S.calls[s[0]]||{},m=S.marks[s[0]]||'P';S.res=c.r||'';S.why=c.why||'';
   $('cName').textContent=s[1];$('cSub').textContent=S.cls+' - '+SO[m]+' - '+S.date;
   var ph=String(s[3]||'').trim(),dial=ph.replace(/[^\d+]/g,'');
-  $('cParent').textContent=s[2]||'-';$('cPhone').textContent=ph||'Lambar lama hayo';
-  var a=$('cDial');a.href=dial?'tel:'+dial:'#';a.className='dial'+(dial?'':' off');a.textContent=dial?'Wac waalidka':'Lambar ma jiro';
+  $('cParent').textContent=s[2]||'-';$('cPhone').textContent=ph||'No phone number';
+  var a=$('cDial');a.href=dial?'tel:'+dial:'#';a.className='dial'+(dial?'':' off');a.textContent=dial?'Call parent':'No phone number';
   chips($('cRes'),RES,S.res,function(v){S.res=v;show('cWhyBox',v==='Y')},'sm');
   chips($('cWhy'),WHY,S.why,function(v){S.why=v},'sm');
   show('cWhyBox',S.res==='Y');$('cNote').value=c.note||'';$('cErr').textContent='';view('call')}
 $('cSave').onclick=function(){
-  if(!S.res){$('cErr').textContent='Dooro natiijada wicitaanka.';return}
-  if(S.res==='Y'&&!S.why){$('cErr').textContent='Dooro sababta.';return}
-  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list');toast('Wicitaanka waa la diiwaangeliyay')};
+  if(!S.res){$('cErr').textContent='Choose the result of the call.';return}
+  if(S.res==='Y'&&!S.why){$('cErr').textContent='Choose the reason.';return}
+  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list');toast('Call recorded')};
 $('cBack').onclick=function(){view('list')};
-$('codeGo').onclick=function(){var c=normCode($('code').value);if(c.length<6){$('codeErr').textContent='Geli koodhka saxda ah.';return}enter(c,false)};
+$('codeGo').onclick=function(){var c=normCode($('code').value);if(c.length<6){$('codeErr').textContent='Enter the correct code.';return}enter(c,false)};
 $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('codeGo').click()});
 document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){S.session=b.getAttribute('data-s');document.querySelectorAll('[data-s]').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
 $('setupGo').onclick=function(){
   var t=$('teacher').value.trim();S.date=$('date').value;
-  if(!t){$('setupErr').textContent='Fadlan geli magacaaga.';return}
-  if(!S.cls){$('setupErr').textContent='Dooro fasalka.';return}
-  if(!S.date){$('setupErr').textContent='Dooro taariikhda.';return}
+  if(!t){$('setupErr').textContent='Please enter your name.';return}
+  if(!S.cls){$('setupErr').textContent='Choose the class.';return}
+  if(!S.date){$('setupErr').textContent='Choose the date.';return}
   $('setupErr').textContent='';ls('ba_teacher',t);load();render();view('list')};
 $('back').onclick=function(){view('setup')};
-$('logout').onclick=function(){ls('ba_code','');S.roster=null;$('code').value='';view('code')};
+$('logout').onclick=function(){lock('')};
 $('send').onclick=function(){
   var num=(S.roster.office||'').replace(/\D/g,''),url='https://wa.me/'+num+'?text='+encodeURIComponent(message());
-  toast('WhatsApp ayaa furmaya. Riix "Send" si aad u dirto.');window.location.href=url};
+  toast('WhatsApp is opening. Tap Send there to send it.');window.location.href=url};
 $('copy').onclick=function(){
   var m=message();
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(m).then(function(){toast('Waa la koobiyay')},function(){prompt('Koobi fariinta:',m)})}
-  else{prompt('Koobi fariinta:',m)}};
-var saved=ls('ba_code');
-if(saved){enter(saved,true)}else{view('code')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(m).then(function(){toast('Copied')},function(){prompt('Copy the message:',m)})}
+  else{prompt('Copy the message:',m)}};
+/* keep the session alive while the page is used; lock it when it was left idle */
+document.addEventListener('click',function(){if(S.roster){if(idleExpired())lock('The page was idle for a while. Enter the code again.');else touch()}},true);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.roster&&idleExpired())lock('The page was idle for a while. Enter the code again.')});
+window.addEventListener('pageshow',function(){if(S.roster&&idleExpired())lock('The page was idle for a while. Enter the code again.')});
+ls('ba_code','');   /* older versions kept the code on the phone for ever: remove it */
+var saved=ss('ba_code');
+if(saved&&!idleExpired()){enter(saved,true)}else{lock('')}
 })();
 </script>
 </body>
