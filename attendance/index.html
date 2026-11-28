@@ -56,7 +56,7 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
 
 <div id="vCode" class="card hide">
   <h2>Enter the teacher code</h2>
-  <p class="muted">The school office gave you this code. For security the page asks for it again after 30 minutes without use, or when you close the browser.</p>
+  <p class="muted">The school office gave you this code. For security the page asks for it again after 30 minutes without use.</p>
   <input id="code" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MQ4-XPD9T">
   <div id="codeErr" class="err"></div>
   <br><button id="codeGo" class="main">Open</button>
@@ -142,10 +142,12 @@ function view(v,keep){
   if(!keep)window.scrollTo(0,0)}
 function focusRow(adm){var r=document.querySelector('[data-adm="'+String(adm).replace(/"/g,'')+'"]');if(r)r.scrollIntoView({block:'center'})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
-function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
+/* the working session (code + position) lives on the phone only while it is in use: it is dropped after 30 minutes without use.
+   localStorage (not sessionStorage) because the phone may re-open the page in a fresh session after a phone call. */
+function ss(k,v){k='ba_s_'+k;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 function normCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function toast(t){var e=$('toast');e.textContent=t;show('toast',true);setTimeout(function(){show('toast',false)},2600)}
-/* the teacher code is kept only for this browser session and only while the page is in use */
+/* the teacher code is kept only while the page is in use (see ss) */
 function touch(){if(S.roster)ss('ba_t',String(Date.now()))}
 function idleExpired(){var t=parseInt(ss('ba_t')||'0',10);return !t||Date.now()-t>IDLE_MS}
 function lock(msg){S.roster=null;UI={v:'',called:false,last:''};ss('ba_code',null);ss('ba_t',null);ss('ba_ui',null);ls('ba_code','');$('code').value='';$('codeErr').textContent=msg||'';view('code')}
@@ -234,7 +236,9 @@ function afterCall(){UI.called=false;persistUI();toast('Welcome back - record wh
 $('cSave').onclick=function(){
   if(!S.res){$('cErr').textContent='Choose the result of the call.';return}
   if(S.res==='Y'&&!S.why){$('cErr').textContent='Choose the reason.';return}
-  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list',true);focusRow(S.cur[0]);toast('Call recorded')};
+  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list',true);
+  var L=S.roster.classes[S.cls]||[],ix=L.findIndex(function(x){return x[0]===S.cur[0]}),nx=L[ix+1]?L[ix+1][0]:S.cur[0];   // carry on with the next student
+  UI.last=nx;persistUI();focusRow(nx);toast('Call recorded')};
 $('cBack').onclick=function(){render();view('list',true);focusRow(S.cur[0])};
 $('cDial').addEventListener('click',function(){UI.called=true;persistUI()});
 $('cNote').addEventListener('input',persistUI);
