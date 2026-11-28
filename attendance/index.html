@@ -29,7 +29,7 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
 .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;min-height:60px;box-shadow:0 1px 3px rgba(0,0,0,.07);user-select:none}
 .row .n{width:28px;color:#5d6f67;font-size:14px;text-align:center}
 .row .nm{flex:1;font-size:17px;line-height:1.25;word-break:break-word}
-.row .st{min-width:92px;text-align:center;font-weight:800;font-size:15px;padding:12px 8px;border-radius:10px;color:#fff}
+.row .st{min-width:84px;text-align:center;font-weight:800;font-size:15px;padding:12px 8px;border-radius:10px;color:#fff}
 .P .st{background:#1a8f5c}.A .st{background:#c62828}.L .st{background:#e08a00}.E .st{background:#1c6ea4}
 .A{background:#fdecec}.L{background:#fff4e1}.E{background:#e8f2fb}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d5e0da;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
@@ -39,6 +39,14 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
 .two{display:grid;grid-template-columns:1fr 2fr;gap:10px}
 .legend{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:6px 0 12px}
 .legend i{font-style:normal;color:#fff;padding:3px 9px;border-radius:8px;font-weight:700}
+.call{flex:none;width:46px;height:46px;border-radius:50%;background:#dff1e7;color:#0b6b45;padding:0;display:flex;align-items:center;justify-content:center;border:2px solid #0b6b45}
+.call.done{background:#0b6b45;color:#fff}
+.call svg{width:22px;height:22px;fill:currentColor}
+.phone{font-size:30px;font-weight:800;letter-spacing:1px;margin:10px 0 2px;word-break:break-all}
+a.dial{display:block;text-align:center;text-decoration:none;background:#1a8f5c;color:#fff;font-size:20px;font-weight:800;padding:18px;border-radius:14px;margin-top:12px}
+a.dial.off{background:#9aa9a1;pointer-events:none}
+.grid.three{grid-template-columns:repeat(2,1fr)}
+.opt.sm{padding:12px 6px;font-size:15px}
 .hide{display:none}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#17302a;color:#fff;padding:12px 18px;border-radius:12px;z-index:9;max-width:90%;text-align:center}
 </style>
@@ -83,6 +91,27 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
   </div>
   <div id="students"></div>
 </div>
+
+<div id="vCall" class="hide">
+  <div class="card">
+    <b id="cName"></b>
+    <div class="muted" id="cSub"></div>
+    <div class="muted" style="margin-top:10px">Waalidka: <b id="cParent"></b></div>
+    <div class="phone" id="cPhone"></div>
+    <a id="cDial" class="dial" href="#">Wac waalidka</a>
+  </div>
+  <div class="card">
+    <h2>Diiwaangeli wicitaanka</h2>
+    <label>Natiijada</label>
+    <div class="grid" id="cRes"></div>
+    <div id="cWhyBox"><label>Sababta ardaygu u maqnaa / daahay</label><div class="grid" id="cWhy"></div></div>
+    <label for="cNote">Qoraal kooban (ikhtiyaari)</label>
+    <input id="cNote" type="text" maxlength="200" placeholder="Maxaa waalidka lala kulmay?">
+    <div id="cErr" class="err"></div>
+    <br><button id="cSave" class="main">Kaydi</button>
+    <p><button id="cBack" class="ghost" style="width:100%">Dib u noqo</button></p>
+  </div>
+</div>
 </div>
 
 <div id="bar" class="bar hide"><div class="in">
@@ -96,10 +125,14 @@ button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:15px 1
 (function(){
 var enc=new TextEncoder(),dec=new TextDecoder();
 var ST=['P','A','L','E'],SO={P:'Jooga',A:'Maqan',L:'Daahay',E:'Ogolaansho'};
-var S={roster:null,cls:'',session:'Before Break',date:'',marks:{}};
+var RES=[['Y','Waan la hadlay waalidka'],['NA','Ma jawaabin'],['OFF','Taleefanku wuu xiran yahay'],['WRONG','Lambarku waa khaldan yahay']];
+var WHY=[['S','Jirro'],['T','Safar'],['F','Arrin qoys'],['U','Sabab lama sheegin'],['O','Kale']];
+var PHONE='<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+var CHECK='<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+var S={roster:null,cls:'',session:'Before Break',date:'',marks:{},calls:{},cur:null,res:'',why:''};
 function $(i){return document.getElementById(i)}
 function show(id,on){$(id).classList[on?'remove':'add']('hide')}
-function view(v){show('vCode',v==='code');show('vSetup',v==='setup');show('vList',v==='list');show('bar',v==='list');window.scrollTo(0,0)}
+function view(v){show('vCode',v==='code');show('vSetup',v==='setup');show('vList',v==='list');show('vCall',v==='call');show('bar',v==='list');window.scrollTo(0,0)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function normCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function toast(t){var e=$('toast');e.textContent=t;show('toast',true);setTimeout(function(){show('toast',false)},2600)}
@@ -138,14 +171,16 @@ function buildSetup(){
   $('rosterInfo').textContent='Liiska ardayda: '+(S.roster.generated||'');
 }
 function key(){return 'ba_m_'+S.date+'_'+S.cls+'_'+S.session}
-function load(){S.marks={};try{S.marks=JSON.parse(ls(key())||'{}')||{}}catch(e){S.marks={}}}
-function save(){ls(key(),JSON.stringify(S.marks))}
+function load(){S.marks={};S.calls={};try{S.marks=JSON.parse(ls(key())||'{}')||{}}catch(e){S.marks={}}try{S.calls=JSON.parse(ls(key()+'_c')||'{}')||{}}catch(e){S.calls={}}}
+function save(){ls(key(),JSON.stringify(S.marks));ls(key()+'_c',JSON.stringify(S.calls))}
 function render(){
   var list=S.roster.classes[S.cls]||[],box=$('students');box.innerHTML='';
   list.forEach(function(s,i){
     var m=S.marks[s[0]]||'P',d=document.createElement('div');d.className='row '+m;
     d.innerHTML='<span class="n">'+(i+1)+'</span><span class="nm"></span><span class="st">'+SO[m]+'</span>';
     d.children[1].textContent=s[1];
+    if(m==='A'||m==='L'){var cb=document.createElement('button'),done=!!S.calls[s[0]];cb.className='call'+(done?' done':'');cb.innerHTML=done?CHECK:PHONE;cb.setAttribute('aria-label','Wac waalidka');
+      cb.onclick=function(ev){ev.stopPropagation();openCall(s)};d.appendChild(cb)}
     d.onclick=function(){var cur=S.marks[s[0]]||'P',nx=ST[(ST.indexOf(cur)+1)%4];if(nx==='P')delete S.marks[s[0]];else S.marks[s[0]]=nx;save();render()};
     box.appendChild(d)});
   var c={P:0,A:0,L:0,E:0};list.forEach(function(s){c[S.marks[s[0]]||'P']++});
@@ -153,13 +188,31 @@ function render(){
   $('listTitle').textContent=S.cls+' - '+(S.session==='Before Break'?'Kahor nasashada':'Kadib nasashada');
   $('listSub').textContent=S.date+' - '+list.length+' arday';
 }
+function clean(t){return String(t||'').replace(/[|\r\n]+/g,' ').trim()}
 function message(){
-  var list=S.roster.classes[S.cls]||[],g={P:[],A:[],L:[],E:[]};
-  list.forEach(function(s){g[S.marks[s[0]]||'P'].push(s[0])});
+  var list=S.roster.classes[S.cls]||[],g={P:[],A:[],L:[],E:[]},calls=[];
+  list.forEach(function(s){var m=S.marks[s[0]]||'P';g[m].push(s[0]);
+    var c=S.calls[s[0]];if(c&&(m==='A'||m==='L'))calls.push('C: '+[s[0],c.r,c.r==='Y'?c.why:'',clean(c.note)].join('|'))});
   var f=function(a){return a.length?a.join(','):'-'};
   return ['BEDER-ATT v1','DATE: '+S.date,'CLASS: '+S.cls,'SESSION: '+S.session,'TEACHER: '+(ls('ba_teacher')||''),'N: '+list.length,
-          'P: '+f(g.P),'A: '+f(g.A),'L: '+f(g.L),'E: '+f(g.E),'END'].join('\n');
+          'P: '+f(g.P),'A: '+f(g.A),'L: '+f(g.L),'E: '+f(g.E)].concat(calls,['END']).join('\n');
 }
+function chips(box,items,cur,pick,cls){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='opt '+(cls||'')+(cur===it[0]?' on':'');b.textContent=it[1];
+  b.onclick=function(){pick(it[0]);[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)})}
+function openCall(s){
+  S.cur=s;var c=S.calls[s[0]]||{},m=S.marks[s[0]]||'P';S.res=c.r||'';S.why=c.why||'';
+  $('cName').textContent=s[1];$('cSub').textContent=S.cls+' - '+SO[m]+' - '+S.date;
+  var ph=String(s[3]||'').trim(),dial=ph.replace(/[^\d+]/g,'');
+  $('cParent').textContent=s[2]||'-';$('cPhone').textContent=ph||'Lambar lama hayo';
+  var a=$('cDial');a.href=dial?'tel:'+dial:'#';a.className='dial'+(dial?'':' off');a.textContent=dial?'Wac waalidka':'Lambar ma jiro';
+  chips($('cRes'),RES,S.res,function(v){S.res=v;show('cWhyBox',v==='Y')},'sm');
+  chips($('cWhy'),WHY,S.why,function(v){S.why=v},'sm');
+  show('cWhyBox',S.res==='Y');$('cNote').value=c.note||'';$('cErr').textContent='';view('call')}
+$('cSave').onclick=function(){
+  if(!S.res){$('cErr').textContent='Dooro natiijada wicitaanka.';return}
+  if(S.res==='Y'&&!S.why){$('cErr').textContent='Dooro sababta.';return}
+  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list');toast('Wicitaanka waa la diiwaangeliyay')};
+$('cBack').onclick=function(){view('list')};
 $('codeGo').onclick=function(){var c=normCode($('code').value);if(c.length<6){$('codeErr').textContent='Geli koodhka saxda ah.';return}enter(c,false)};
 $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('codeGo').click()});
 document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){S.session=b.getAttribute('data-s');document.querySelectorAll('[data-s]').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
