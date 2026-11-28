@@ -99,7 +99,7 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
     <div class="phone" id="cPhone"></div>
     <a id="cDial" class="dial" href="#">Call parent</a>
   </div>
-  <div class="card">
+  <div class="card" id="recCard">
     <h2>Record the call</h2>
     <label>Result</label>
     <div class="grid" id="cRes"></div>
@@ -130,9 +130,17 @@ var WHY=[['S','Sick'],['T','Travel'],['F','Family matter'],['U','No reason given
 var PHONE='<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
 var CHECK='<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
 var S={roster:null,cls:'',session:'Before Break',date:'',marks:{},calls:{},cur:null,res:'',why:''};
+var UI={v:'',called:false,last:''};   // where the teacher is, so the page can return to the same place after a phone call
 function $(i){return document.getElementById(i)}
 function show(id,on){$(id).classList[on?'remove':'add']('hide')}
-function view(v){show('vCode',v==='code');show('vSetup',v==='setup');show('vList',v==='list');show('vCall',v==='call');show('bar',v==='list');window.scrollTo(0,0)}
+function persistUI(){
+  if(!S.roster||UI.v==='code'||!UI.v)return;
+  ss('ba_ui',JSON.stringify({v:UI.v,cls:S.cls,session:S.session,date:S.date,cur:S.cur?S.cur[0]:'',res:S.res,why:S.why,note:$('cNote').value,called:UI.called,last:UI.last}))}
+function view(v,keep){
+  show('vCode',v==='code');show('vSetup',v==='setup');show('vList',v==='list');show('vCall',v==='call');show('bar',v==='list');
+  UI.v=v;if(v==='code')ss('ba_ui',null);else persistUI();
+  if(!keep)window.scrollTo(0,0)}
+function focusRow(adm){var r=document.querySelector('[data-adm="'+String(adm).replace(/"/g,'')+'"]');if(r)r.scrollIntoView({block:'center'})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function normCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
@@ -140,7 +148,7 @@ function toast(t){var e=$('toast');e.textContent=t;show('toast',true);setTimeout
 /* the teacher code is kept only for this browser session and only while the page is in use */
 function touch(){if(S.roster)ss('ba_t',String(Date.now()))}
 function idleExpired(){var t=parseInt(ss('ba_t')||'0',10);return !t||Date.now()-t>IDLE_MS}
-function lock(msg){S.roster=null;ss('ba_code',null);ss('ba_t',null);ls('ba_code','');$('code').value='';$('codeErr').textContent=msg||'';view('code')}
+function lock(msg){S.roster=null;UI={v:'',called:false,last:''};ss('ba_code',null);ss('ba_t',null);ss('ba_ui',null);ls('ba_code','');$('code').value='';$('codeErr').textContent=msg||'';view('code')}
 function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function hmacKey(raw,usage){return crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,usage)}
 async function openRoster(code){
@@ -164,7 +172,14 @@ async function enter(code,silent){
   catch(e){
     if(silent){lock('');return}
     $('codeErr').textContent=e.message==='code'?'Wrong code. Please try again.':'Could not load the list. Check your internet and try again.';view('code');return}
-  buildSetup();view('setup');
+  var ui=null;try{ui=JSON.parse(ss('ba_ui')||'null')}catch(x){ui=null}
+  if(ui&&ui.cls&&ui.date&&S.roster.classes[ui.cls]&&(ui.v==='list'||ui.v==='call')){
+    S.cls=ui.cls;S.session=ui.session||'Before Break';S.date=ui.date;UI.last=ui.last||'';
+    buildSetup();load();render();
+    var st=(S.roster.classes[S.cls]||[]).filter(function(x){return x[0]===ui.cur})[0];
+    if(ui.v==='call'&&st){var wasCalled=!!ui.called;openCall(st,ui);if(wasCalled)afterCall()}
+    else{view('list',true);if(UI.last)focusRow(UI.last)}
+  }else{buildSetup();view('setup')}
 }
 function buildSetup(){
   var box=$('classes');box.innerHTML='';
@@ -173,6 +188,7 @@ function buildSetup(){
     b.onclick=function(){S.cls=c;[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)});
   $('teacher').value=ls('ba_teacher')||'';
   $('date').value=S.date||today();
+  document.querySelectorAll('[data-s]').forEach(function(x){x.classList[x.getAttribute('data-s')===S.session?'add':'remove']('on')});
   $('rosterInfo').textContent='Student list updated: '+(S.roster.generated||'');
 }
 function key(){return 'ba_m_'+S.date+'_'+S.cls+'_'+S.session}
@@ -181,12 +197,12 @@ function save(){ls(key(),JSON.stringify(S.marks));ls(key()+'_c',JSON.stringify(S
 function render(){
   var list=S.roster.classes[S.cls]||[],box=$('students');box.innerHTML='';
   list.forEach(function(s,i){
-    var m=S.marks[s[0]]||'P',d=document.createElement('div');d.className='row '+m;
+    var m=S.marks[s[0]]||'P',d=document.createElement('div');d.className='row '+m;d.setAttribute('data-adm',s[0]);
     d.innerHTML='<span class="n">'+(i+1)+'</span><span class="nm"></span><span class="st">'+SO[m]+'</span>';
     d.children[1].textContent=s[1];
     if(m==='A'||m==='L'){var cb=document.createElement('button'),done=!!S.calls[s[0]];cb.className='call'+(done?' done':'');cb.innerHTML=done?CHECK:PHONE;cb.setAttribute('aria-label','Call the parent');
-      cb.onclick=function(ev){ev.stopPropagation();openCall(s)};d.appendChild(cb)}
-    d.onclick=function(){var cur=S.marks[s[0]]||'P',nx=ST[(ST.indexOf(cur)+1)%4];if(nx==='P')delete S.marks[s[0]];else S.marks[s[0]]=nx;save();render()};
+      cb.onclick=function(ev){ev.stopPropagation();UI.last=s[0];openCall(s)};d.appendChild(cb)}
+    d.onclick=function(){var cur=S.marks[s[0]]||'P',nx=ST[(ST.indexOf(cur)+1)%4];if(nx==='P')delete S.marks[s[0]];else S.marks[s[0]]=nx;UI.last=s[0];save();render();persistUI()};
     box.appendChild(d)});
   var c={P:0,A:0,L:0,E:0};list.forEach(function(s){c[S.marks[s[0]]||'P']++});
   $('cP').textContent='Present '+c.P;$('cA').textContent='Absent '+c.A;$('cL').textContent='Late '+c.L;$('cE').textContent='Excused '+c.E;
@@ -204,20 +220,24 @@ function message(){
 }
 function chips(box,items,cur,pick,cls){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='opt '+(cls||'')+(cur===it[0]?' on':'');b.textContent=it[1];
   b.onclick=function(){pick(it[0]);[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)})}
-function openCall(s){
-  S.cur=s;var c=S.calls[s[0]]||{},m=S.marks[s[0]]||'P';S.res=c.r||'';S.why=c.why||'';
+function openCall(s,rs){
+  S.cur=s;var c=S.calls[s[0]]||{},m=S.marks[s[0]]||'P';S.res=(rs&&rs.res)||c.r||'';S.why=(rs&&rs.why)||c.why||'';
   $('cName').textContent=s[1];$('cSub').textContent=S.cls+' - '+SO[m]+' - '+S.date;
   var ph=String(s[3]||'').trim(),dial=ph.replace(/[^\d+]/g,'');
   $('cParent').textContent=s[2]||'-';$('cPhone').textContent=ph||'No phone number';
   var a=$('cDial');a.href=dial?'tel:'+dial:'#';a.className='dial'+(dial?'':' off');a.textContent=dial?'Call parent':'No phone number';
-  chips($('cRes'),RES,S.res,function(v){S.res=v;show('cWhyBox',v==='Y')},'sm');
-  chips($('cWhy'),WHY,S.why,function(v){S.why=v},'sm');
-  show('cWhyBox',S.res==='Y');$('cNote').value=c.note||'';$('cErr').textContent='';view('call')}
+  chips($('cRes'),RES,S.res,function(v){S.res=v;show('cWhyBox',v==='Y');persistUI()},'sm');
+  chips($('cWhy'),WHY,S.why,function(v){S.why=v;persistUI()},'sm');
+  show('cWhyBox',S.res==='Y');$('cNote').value=(rs&&rs.note)||c.note||'';$('cErr').textContent='';UI.called=false;view('call')}
+/* back from the phone call: go straight to the place where the call is recorded */
+function afterCall(){UI.called=false;persistUI();toast('Welcome back - record what the parent said');var r=$('recCard');if(r)r.scrollIntoView({block:'start'})}
 $('cSave').onclick=function(){
   if(!S.res){$('cErr').textContent='Choose the result of the call.';return}
   if(S.res==='Y'&&!S.why){$('cErr').textContent='Choose the reason.';return}
-  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list');toast('Call recorded')};
-$('cBack').onclick=function(){view('list')};
+  S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list',true);focusRow(S.cur[0]);toast('Call recorded')};
+$('cBack').onclick=function(){render();view('list',true);focusRow(S.cur[0])};
+$('cDial').addEventListener('click',function(){UI.called=true;persistUI()});
+$('cNote').addEventListener('input',persistUI);
 $('codeGo').onclick=function(){var c=normCode($('code').value);if(c.length<6){$('codeErr').textContent='Enter the correct code.';return}enter(c,false)};
 $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('codeGo').click()});
 document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){S.session=b.getAttribute('data-s');document.querySelectorAll('[data-s]').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
@@ -238,7 +258,7 @@ $('copy').onclick=function(){
   else{prompt('Copy the message:',m)}};
 /* keep the session alive while the page is used; lock it when it was left idle */
 document.addEventListener('click',function(){if(S.roster){if(idleExpired())lock('The page was idle for a while. Enter the code again.');else touch()}},true);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.roster&&idleExpired())lock('The page was idle for a while. Enter the code again.')});
+document.addEventListener('visibilitychange',function(){if(document.hidden||!S.roster)return;if(idleExpired())lock('The page was idle for a while. Enter the code again.');else if(UI.v==='call'&&UI.called)afterCall()});
 window.addEventListener('pageshow',function(){if(S.roster&&idleExpired())lock('The page was idle for a while. Enter the code again.')});
 ls('ba_code','');   /* older versions kept the code on the phone for ever: remove it */
 var saved=ss('ba_code');
