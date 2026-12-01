@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#eef3f0;color:#17302a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-body{padding-bottom:110px}
+body{padding-bottom:190px}
 header{background:#0b6b45;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
 header b{font-size:17px;display:block}header small{opacity:.85}
 .wrap{max-width:640px;margin:0 auto;padding:14px}
@@ -47,6 +47,17 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
 .legend{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:6px 0 12px}
 .legend i{font-style:normal;color:#fff;padding:3px 9px;border-radius:8px;font-weight:700}
 .hide{display:none}
+.type{display:block;width:100%;text-align:left;border:0;border-radius:16px;padding:20px 18px;margin-bottom:12px;color:#fff;font-size:20px;font-weight:800}
+.type small{display:block;font-weight:500;font-size:14px;opacity:.92;margin-top:4px}
+.type.q{background:#08783f}.type.s{background:#1c6ea4}.type:disabled{opacity:.45}
+.row .nm small{display:block;color:#5d6f67;font-size:12.5px;margin-top:2px}
+.rd{flex:none;min-width:84px;font-size:14px;padding:10px 6px;border-radius:10px;color:#fff;background:#1a8f5c;font-weight:800}
+.rd.no{background:#b34700}
+.stuck{box-shadow:inset 4px 0 0 #b34700}
+.chip{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#08783f;border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.chip.s{background:#1c6ea4}
+.cnt{flex-wrap:wrap;gap:4px 10px}
+.cnt span:nth-child(5){color:#b34700}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#17302a;color:#fff;padding:12px 18px;border-radius:12px;z-index:9;max-width:90%;text-align:center}
 </style>
 </head>
@@ -62,11 +73,20 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
   <br><button id="codeGo" class="main">Open</button>
 </div>
 
+<div id="vType" class="card hide">
+  <h2>Which attendance?</h2>
+  <p class="muted">Choose the kind of attendance you want to take. Each one has its own report in the office.</p>
+  <button id="tQuran" class="type q">Quran attendance<small>Xaadiriska Quraanka - Quran only + School &amp; Quran students, one list. Before / After break, Kabaxay or Ku dhegey.</small></button>
+  <button id="tSchool" class="type s">School attendance<small>Xaadiriska Dugsiga - classes (School only + School &amp; Quran students). Before / After break.</small></button>
+  <div id="typeErr" class="err"></div>
+  <p><button id="logout2" class="ghost" style="width:100%">Lock (enter code again)</button></p>
+</div>
+
 <div id="vSetup" class="card hide">
-  <h2>New attendance</h2>
+  <h2 id="setupTitle">New attendance</h2>
   <label for="teacher">Your name</label>
   <input id="teacher" type="text" autocomplete="name" placeholder="Teacher's name">
-  <label>Class</label>
+  <label id="classLabel">Class</label>
   <div id="classes" class="grid"></div>
   <label>Part of the day</label>
   <div class="grid">
@@ -78,6 +98,7 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
   <div id="setupErr" class="err"></div>
   <br><button id="setupGo" class="main">Start attendance</button>
   <p class="muted" id="rosterInfo"></p>
+  <p><button id="changeType" class="ghost" style="width:100%">Change type (Quran / School)</button></p>
   <p><button id="logout" class="ghost" style="width:100%">Lock (enter code again)</button></p>
 </div>
 
@@ -86,7 +107,7 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
     <b id="listTitle"></b>
     <div class="muted" id="listSub"></div>
     <div class="legend"><i style="background:#1a8f5c">Present</i><i style="background:#c62828">Absent</i><i style="background:#e08a00">Late</i><i style="background:#1c6ea4">Excused</i></div>
-    <div class="muted">Everyone is <b>Present</b> by default. Tap a student to change: Present &rarr; Absent &rarr; Late &rarr; Excused &rarr; Present. For an absent or late student, tap the green phone icon to call the parent and record the call.</div>
+    <div class="muted" id="listHelp">Everyone is <b>Present</b> by default. Tap a student to change: Present &rarr; Absent &rarr; Late &rarr; Excused &rarr; Present. For an absent or late student, tap the green phone icon to call the parent and record the call.</div>
   </div>
   <div id="students"></div>
 </div>
@@ -114,7 +135,7 @@ a.dial.off{background:#9aa9a1;pointer-events:none}
 </div>
 
 <div id="bar" class="bar hide"><div class="in">
-  <div class="cnt"><span id="cP"></span><span id="cA"></span><span id="cL"></span><span id="cE"></span></div>
+  <div class="cnt"><span id="cP"></span><span id="cA"></span><span id="cL"></span><span id="cE"></span><span id="cS"></span></div>
   <div class="two"><button id="back" class="ghost">Back</button><button id="send" class="main">Send by WhatsApp</button></div>
   <button id="copy" class="ghost" style="width:100%;margin-top:8px;padding:11px">Copy message</button>
 </div></div>
@@ -126,18 +147,19 @@ var IDLE_MS=30*60*1000;   // the teacher code is asked again after 30 minutes wi
 var enc=new TextEncoder(),dec=new TextDecoder();
 var ST=['P','A','L','E'],SO={P:'Present',A:'Absent',L:'Late',E:'Excused'};
 var RES=[['Y','Spoke with the parent'],['NA','No answer'],['OFF','Phone switched off'],['WRONG','Wrong number']];
-var WHY=[['S','Sick'],['T','Travel'],['F','Family matter'],['U','No reason given'],['O','Other']];
+var WHY=[['S','Sick'],['T','Travel'],['F','Family matter'],['H','Did not revise'],['U','No reason given'],['O','Other']];
+var ALL='__ALL__';
 var PHONE='<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
 var CHECK='<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
-var S={roster:null,cls:'',session:'Before Break',date:'',marks:{},calls:{},cur:null,res:'',why:''};
+var S={roster:null,type:'',cls:'',session:'Before Break',date:'',marks:{},reads:{},calls:{},cur:null,res:'',why:''};
 var UI={v:'',called:false,last:''};   // where the teacher is, so the page can return to the same place after a phone call
 function $(i){return document.getElementById(i)}
 function show(id,on){$(id).classList[on?'remove':'add']('hide')}
 function persistUI(){
   if(!S.roster||UI.v==='code'||!UI.v)return;
-  ss('ba_ui',JSON.stringify({v:UI.v,cls:S.cls,session:S.session,date:S.date,cur:S.cur?S.cur[0]:'',res:S.res,why:S.why,note:$('cNote').value,called:UI.called,last:UI.last}))}
+  ss('ba_ui',JSON.stringify({v:UI.v,type:S.type,cls:S.cls,session:S.session,date:S.date,cur:S.cur?S.cur[0]:'',res:S.res,why:S.why,note:$('cNote').value,called:UI.called,last:UI.last}))}
 function view(v,keep){
-  show('vCode',v==='code');show('vSetup',v==='setup');show('vList',v==='list');show('vCall',v==='call');show('bar',v==='list');
+  show('vCode',v==='code');show('vType',v==='type');show('vSetup',v==='setup');show('vList',v==='list');show('vCall',v==='call');show('bar',v==='list');
   UI.v=v;if(v==='code')ss('ba_ui',null);else persistUI();
   if(!keep)window.scrollTo(0,0)}
 function focusRow(adm){var r=document.querySelector('[data-adm="'+String(adm).replace(/"/g,'')+'"]');if(r)r.scrollIntoView({block:'center'})}
@@ -175,56 +197,77 @@ async function enter(code,silent){
     if(silent){lock('');return}
     $('codeErr').textContent=e.message==='code'?'Wrong code. Please try again.':'Could not load the list. Check your internet and try again.';view('code');return}
   var ui=null;try{ui=JSON.parse(ss('ba_ui')||'null')}catch(x){ui=null}
-  if(ui&&ui.cls&&ui.date&&S.roster.classes[ui.cls]&&(ui.v==='list'||ui.v==='call')){
-    S.cls=ui.cls;S.session=ui.session||'Before Break';S.date=ui.date;UI.last=ui.last||'';
+  var uty=ui&&ui.type==='QURAN'?'QURAN':'SCHOOL';
+  if(ui&&ui.cls&&ui.date&&(uty==='QURAN'?(S.roster.quran&&(ui.cls===ALL||S.roster.quran.some(function(x){return x[4]===ui.cls}))):S.roster.classes[ui.cls])&&(ui.v==='list'||ui.v==='call')){
+    S.type=uty;S.cls=ui.cls;S.session=ui.session||'Before Break';S.date=ui.date;UI.last=ui.last||'';
     buildSetup();load();render();
-    var st=(S.roster.classes[S.cls]||[]).filter(function(x){return x[0]===ui.cur})[0];
+    var st=listFor().filter(function(x){return x[0]===ui.cur})[0];
     if(ui.v==='call'&&st){var wasCalled=!!ui.called;openCall(st,ui);if(wasCalled)afterCall()}
     else{view('list',true);if(UI.last)focusRow(UI.last)}
-  }else{buildSetup();view('setup')}
+  }else{S.type='';S.cls='';view('type')}
 }
+function isQ(){return S.type==='QURAN'}
+function groupsQ(){var g={};(S.roster.quran||[]).forEach(function(x){g[x[4]]=(g[x[4]]||0)+1});return g}
+function listFor(){
+  if(isQ()){var q=S.roster.quran||[];return S.cls===ALL?q:q.filter(function(x){return x[4]===S.cls})}
+  return S.roster.classes[S.cls]||[]}
 function buildSetup(){
   var box=$('classes');box.innerHTML='';
-  Object.keys(S.roster.classes).forEach(function(c){
-    var b=document.createElement('button');b.className='opt'+(c===S.cls?' on':'');b.textContent=c+' ('+S.roster.classes[c].length+')';
-    b.onclick=function(){S.cls=c;[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)});
+  var items=[];
+  if(isQ()){var g=groupsQ();items.push([ALL,'All Quran students ('+(S.roster.quran||[]).length+')']);Object.keys(g).forEach(function(c){items.push([c,c+' ('+g[c]+')'])})}
+  else Object.keys(S.roster.classes).forEach(function(c){items.push([c,c+' ('+S.roster.classes[c].length+')'])});
+  if(isQ()&&!S.cls)S.cls=ALL;
+  items.forEach(function(it){
+    var b=document.createElement('button');b.className='opt'+(it[0]===S.cls?' on':'');b.textContent=it[1];
+    b.onclick=function(){S.cls=it[0];[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)});
+  $('setupTitle').textContent=isQ()?'Quran attendance - Xaadiriska Quraanka':'School attendance - Xaadiriska Dugsiga';
+  $('classLabel').textContent=isQ()?'Group (one list - or only one class)':'Class';
   $('teacher').value=ls('ba_teacher')||'';
   $('date').value=S.date||today();
   document.querySelectorAll('[data-s]').forEach(function(x){x.classList[x.getAttribute('data-s')===S.session?'add':'remove']('on')});
   $('rosterInfo').textContent='Student list updated: '+(S.roster.generated||'');
 }
-function key(){return 'ba_m_'+S.date+'_'+S.cls+'_'+S.session}
-function load(){S.marks={};S.calls={};try{S.marks=JSON.parse(ls(key())||'{}')||{}}catch(e){S.marks={}}try{S.calls=JSON.parse(ls(key()+'_c')||'{}')||{}}catch(e){S.calls={}}}
-function save(){ls(key(),JSON.stringify(S.marks));ls(key()+'_c',JSON.stringify(S.calls))}
+function key(){return (isQ()?'ba_mq_':'ba_m_')+S.date+'_'+S.cls+'_'+S.session}
+function load(){S.marks={};S.calls={};S.reads={};try{S.marks=JSON.parse(ls(key())||'{}')||{}}catch(e){S.marks={}}try{S.calls=JSON.parse(ls(key()+'_c')||'{}')||{}}catch(e){S.calls={}}try{S.reads=JSON.parse(ls(key()+'_r')||'{}')||{}}catch(e){S.reads={}}}
+function save(){ls(key(),JSON.stringify(S.marks));ls(key()+'_c',JSON.stringify(S.calls));ls(key()+'_r',JSON.stringify(S.reads))}
+function isStuck(adm){var m=S.marks[adm]||'P';return isQ()&&S.reads[adm]==='N'&&(m==='P'||m==='L')}
 function render(){
-  var list=S.roster.classes[S.cls]||[],box=$('students');box.innerHTML='';
+  var list=listFor(),box=$('students');box.innerHTML='';
   list.forEach(function(s,i){
-    var m=S.marks[s[0]]||'P',d=document.createElement('div');d.className='row '+m;d.setAttribute('data-adm',s[0]);
+    var m=S.marks[s[0]]||'P',d=document.createElement('div'),stk=isStuck(s[0]);d.className='row '+m+(stk?' stuck':'');d.setAttribute('data-adm',s[0]);
     d.innerHTML='<span class="n">'+(i+1)+'</span><span class="nm"></span><span class="st">'+SO[m]+'</span>';
-    d.children[1].textContent=s[1];
-    if(m==='A'||m==='L'){var cb=document.createElement('button'),done=!!S.calls[s[0]];cb.className='call'+(done?' done':'');cb.innerHTML=done?CHECK:PHONE;cb.setAttribute('aria-label','Call the parent');
+    var nm=d.children[1];nm.textContent=s[1];
+    if(isQ()){var sm=document.createElement('small');sm.textContent=s[4]===('Quran Only')?'Quran only':s[4]+' - School & Quran';nm.appendChild(sm)}
+    if(isQ()&&(m==='P'||m==='L')){var rb=document.createElement('button');rb.className='rd'+(stk?' no':'');rb.textContent=stk?'Ku dhegey':'Kabaxay';
+      rb.onclick=function(ev){ev.stopPropagation();if(S.reads[s[0]]==='N')delete S.reads[s[0]];else S.reads[s[0]]='N';UI.last=s[0];save();render();persistUI()};d.appendChild(rb)}
+    if(m==='A'||m==='L'||stk){var cb=document.createElement('button'),done=!!S.calls[s[0]];cb.className='call'+(done?' done':'');cb.innerHTML=done?CHECK:PHONE;cb.setAttribute('aria-label','Call the parent');
       cb.onclick=function(ev){ev.stopPropagation();UI.last=s[0];openCall(s)};d.appendChild(cb)}
     d.onclick=function(){var cur=S.marks[s[0]]||'P',nx=ST[(ST.indexOf(cur)+1)%4];if(nx==='P')delete S.marks[s[0]];else S.marks[s[0]]=nx;UI.last=s[0];save();render();persistUI()};
     box.appendChild(d)});
-  var c={P:0,A:0,L:0,E:0};list.forEach(function(s){c[S.marks[s[0]]||'P']++});
+  var c={P:0,A:0,L:0,E:0},ns=0;list.forEach(function(s){c[S.marks[s[0]]||'P']++;if(isStuck(s[0]))ns++});
   $('cP').textContent='Present '+c.P;$('cA').textContent='Absent '+c.A;$('cL').textContent='Late '+c.L;$('cE').textContent='Excused '+c.E;
-  $('listTitle').textContent=S.cls+' - '+(S.session==='Before Break'?'Before break':'After break');
+  $('cS').textContent=isQ()?'Ku dhegey '+ns:'';
+  $('listTitle').textContent=(isQ()?'Quran - '+(S.cls===ALL?'all students':S.cls):S.cls)+' - '+(S.session==='Before Break'?'Before break':'After break');
   $('listSub').textContent=S.date+' - '+list.length+' students';
+  $('listHelp').innerHTML=isQ()?'Everyone is <b>Present</b> and <b>Kabaxay</b> (recited the lesson) by default. Tap a student to change: Present &rarr; Absent &rarr; Late &rarr; Excused. If a present student did not recite, tap <b>Kabaxay</b> to make it <b>Ku dhegey</b>, then tap the green phone icon to call the parent and record the call. Absent / late students also have the phone icon.'
+    :'Everyone is <b>Present</b> by default. Tap a student to change: Present &rarr; Absent &rarr; Late &rarr; Excused &rarr; Present. For an absent or late student, tap the green phone icon to call the parent and record the call.';
 }
 function clean(t){return String(t||'').replace(/[|\r\n]+/g,' ').trim()}
 function message(){
-  var list=S.roster.classes[S.cls]||[],g={P:[],A:[],L:[],E:[]},calls=[];
-  list.forEach(function(s){var m=S.marks[s[0]]||'P';g[m].push(s[0]);
-    var c=S.calls[s[0]];if(c&&(m==='A'||m==='L'))calls.push('C: '+[s[0],c.r,c.r==='Y'?c.why:'',clean(c.note)].join('|'))});
+  var list=listFor(),g={P:[],A:[],L:[],E:[]},stuck=[],calls=[];
+  list.forEach(function(s){var m=S.marks[s[0]]||'P';g[m].push(s[0]);var st=isStuck(s[0]);if(st)stuck.push(s[0]);
+    var c=S.calls[s[0]];if(c&&(m==='A'||m==='L'||st))calls.push('C: '+[s[0],c.r,c.r==='Y'?c.why:'',clean(c.note)].join('|'))});
   var f=function(a){return a.length?a.join(','):'-'};
-  return ['BEDER-ATT v1','DATE: '+S.date,'CLASS: '+S.cls,'SESSION: '+S.session,'TEACHER: '+(ls('ba_teacher')||''),'N: '+list.length,
-          'P: '+f(g.P),'A: '+f(g.A),'L: '+f(g.L),'E: '+f(g.E)].concat(calls,['END']).join('\n');
+  var head=['BEDER-ATT v1'].concat(isQ()?['TYPE: QURAN']:[]);
+  var cls=isQ()?(S.cls===ALL?'All Quran students':S.cls):S.cls;
+  return head.concat(['DATE: '+S.date,'CLASS: '+cls,'SESSION: '+S.session,'TEACHER: '+(ls('ba_teacher')||''),'N: '+list.length,
+          'P: '+f(g.P),'A: '+f(g.A),'L: '+f(g.L),'E: '+f(g.E)],isQ()?['S: '+f(stuck)]:[],calls,['END']).join('\n');
 }
 function chips(box,items,cur,pick,cls){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='opt '+(cls||'')+(cur===it[0]?' on':'');b.textContent=it[1];
   b.onclick=function(){pick(it[0]);[].forEach.call(box.children,function(x){x.classList.remove('on')});b.classList.add('on')};box.appendChild(b)})}
 function openCall(s,rs){
   S.cur=s;var c=S.calls[s[0]]||{},m=S.marks[s[0]]||'P';S.res=(rs&&rs.res)||c.r||'';S.why=(rs&&rs.why)||c.why||'';
-  $('cName').textContent=s[1];$('cSub').textContent=S.cls+' - '+SO[m]+' - '+S.date;
+  $('cName').textContent=s[1];$('cSub').textContent=(isQ()?'Quran':S.cls)+' - '+SO[m]+(isStuck(s[0])?' - Ku dhegey (did not recite)':'')+' - '+S.date;
   var ph=String(s[3]||'').trim(),dial=ph.replace(/[^\d+]/g,'');
   $('cParent').textContent=s[2]||'-';$('cPhone').textContent=ph||'No phone number';
   var a=$('cDial');a.href=dial?'tel:'+dial:'#';a.className='dial'+(dial?'':' off');a.textContent=dial?'Call parent':'No phone number';
@@ -237,7 +280,7 @@ $('cSave').onclick=function(){
   if(!S.res){$('cErr').textContent='Choose the result of the call.';return}
   if(S.res==='Y'&&!S.why){$('cErr').textContent='Choose the reason.';return}
   S.calls[S.cur[0]]={r:S.res,why:S.res==='Y'?S.why:'',note:$('cNote').value.trim()};save();render();view('list',true);
-  var L=S.roster.classes[S.cls]||[],ix=L.findIndex(function(x){return x[0]===S.cur[0]}),nx=L[ix+1]?L[ix+1][0]:S.cur[0];   // carry on with the next student
+  var L=listFor(),ix=L.findIndex(function(x){return x[0]===S.cur[0]}),nx=L[ix+1]?L[ix+1][0]:S.cur[0];   // carry on with the next student
   UI.last=nx;persistUI();focusRow(nx);toast('Call recorded')};
 $('cBack').onclick=function(){render();view('list',true);focusRow(S.cur[0])};
 $('cDial').addEventListener('click',function(){UI.called=true;persistUI()});
@@ -248,11 +291,18 @@ document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){S
 $('setupGo').onclick=function(){
   var t=$('teacher').value.trim();S.date=$('date').value;
   if(!t){$('setupErr').textContent='Please enter your name.';return}
-  if(!S.cls){$('setupErr').textContent='Choose the class.';return}
+  if(!S.cls){$('setupErr').textContent=isQ()?'Choose the group.':'Choose the class.';return}
   if(!S.date){$('setupErr').textContent='Choose the date.';return}
   $('setupErr').textContent='';ls('ba_teacher',t);load();render();view('list')};
 $('back').onclick=function(){view('setup')};
 $('logout').onclick=function(){lock('')};
+$('logout2').onclick=function(){lock('')};
+$('changeType').onclick=function(){S.type='';S.cls='';view('type')};
+function pickType(t){
+  if(t==='QURAN'&&!(S.roster.quran&&S.roster.quran.length)){$('typeErr').textContent='There is no Quran list yet. Ask the office to press Publish / Update again.';return}
+  $('typeErr').textContent='';S.type=t;S.cls=t==='QURAN'?ALL:'';buildSetup();view('setup')}
+$('tQuran').onclick=function(){pickType('QURAN')};
+$('tSchool').onclick=function(){pickType('SCHOOL')};
 $('send').onclick=function(){
   var num=(S.roster.office||'').replace(/\D/g,''),url='https://wa.me/'+num+'?text='+encodeURIComponent(message());
   toast('WhatsApp is opening. Tap Send there to send it.');window.location.href=url};
